@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d0d12">
+  <meta name="description" content="機甲戰線：最終指令 - 像素風格機甲彈幕 Boss 戰遊戲">
+  <title>機甲戰線：最終指令</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <main id="game-shell">
+    <div id="game-container">
+      <section id="start-screen" class="menu-screen" aria-label="主選單">
+        <div class="eyebrow">MECH COMBAT PROTOCOL</div>
+        <h1 class="game-title">機甲戰線<span>：最終指令</span></h1>
+        <p class="menu-description">選擇戰區、部署機體，迎戰失控的機械軍團。</p>
+        <button id="start-button" class="menu-btn primary-btn" type="button">開始作戰 <span>START</span></button>
+        <div class="menu-footer">四大戰區 · 20 位 BOSS · 5 種機體</div>
+      </section>
+
+      <section id="level-select-screen" class="menu-screen" style="display:none" aria-label="關卡選擇">
+        <div class="menu-heading">
+          <div class="eyebrow">SELECT OPERATION ZONE</div>
+          <h2 class="select-title">選擇作戰區域</h2>
+          <p class="menu-description">目前四個關卡皆可直接選擇。</p>
+        </div>
+        <div id="level-list" class="level-list"></div>
+        <button id="level-back-button" class="text-btn" type="button">← 返回主選單</button>
+      </section>
+
+      <section id="char-select-screen" class="menu-screen" style="display:none" aria-label="機體選擇">
+        <div class="eyebrow">SELECT YOUR MECH</div>
+        <h2 class="select-title">選擇出擊機體</h2>
+        <div id="selected-level-label" class="selected-level-label">第一關：機甲前線</div>
+        <div class="carousel-container">
+          <button id="char-prev-button" class="arrow-btn" type="button" aria-label="上一台機體">‹</button>
+          <div id="char-info-box">
+            <div class="mech-preview"><span class="preview-core"></span><span class="preview-ring"></span></div>
+            <h3 id="ui-char-name">步槍兵</h3>
+            <div id="ui-char-type" class="char-type">[ 全能平衡型 ]</div>
+            <p id="ui-char-desc">描述</p>
+            <table class="stats-table">
+              <tbody>
+                <tr><td>機動性 (SPD)</td><td id="ui-stat-spd">★★★☆☆</td></tr>
+                <tr><td>火力 (ATK)</td><td id="ui-stat-atk">★★★☆☆</td></tr>
+                <tr><td>操作難度 (DIF)</td><td id="ui-stat-dif">★★☆☆☆</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button id="char-next-button" class="arrow-btn" type="button" aria-label="下一台機體">›</button>
+        </div>
+        <div class="character-actions">
+          <button id="char-back-button" class="text-btn" type="button">← 更換關卡</button>
+          <button id="confirm-character-button" class="menu-btn confirm-btn" type="button">出擊 <span>DEPLOY</span></button>
+        </div>
+      </section>
+
+      <canvas id="gameCanvas" width="700" height="700" aria-label="機甲戰鬥畫面"></canvas>
+
+      <div id="ui-layer">
+        <div class="ui-element" id="lives-display">LIVES: ❤️❤️❤️</div>
+        <div class="ui-element" id="stage-display">第一關 · BOSS 1/6</div>
+      </div>
+      <div id="boss-ui" style="display:none">
+        <div id="boss-name">BOSS NAME</div>
+        <div id="boss-hp-container"><div id="boss-hp-bar"></div></div>
+      </div>
+      <div id="center-message">WARNING</div>
+      <div id="dash-cooldown-container" style="display:none"><div id="dash-cooldown-bar"></div></div>
+
+      <section id="game-over-screen" style="display:none" aria-label="戰鬥結束">
+        <div class="eyebrow">OPERATION RESULT</div>
+        <h2 id="over-title">YOU DIED</h2>
+        <p id="score-display">SCORE: 0</p>
+        <div class="result-actions">
+          <button id="change-mech-button" class="menu-btn secondary-btn" type="button">更換機體</button>
+          <button id="change-level-button" class="menu-btn secondary-btn" type="button">更換關卡</button>
+          <button id="restart-button" class="menu-btn" type="button">再次挑戰</button>
+        </div>
+      </section>
+    </div>
+    <div id="controls-info">
+      <span class="key">WASD</span> 移動
+      <span class="control-divider">|</span>
+      <span class="key">左鍵</span> 攻擊
+      <span class="control-divider">|</span>
+      <span class="key">右鍵</span> 特殊技能
+      <span class="control-divider">|</span>
+      <span class="key">SPACE</span> 衝刺
+      <span class="control-divider">|</span>
+      <span class="key">ESC</span> 暫停
+    </div>
+  </main>
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>

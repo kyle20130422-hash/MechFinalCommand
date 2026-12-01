@@ -1,0 +1,25 @@
+機甲戰線：最終指令 v2.2.0 - 檔案清單
+此專案不是單一 HTML；請保留整個資料夾結構。
+啟動：雙擊「啟動遊戲.bat」或在本資料夾執行 npm start。
+測試：npm test
+
+檔案總數：19（包含本清單）
+README.md  |  4729 bytes
+css/style.css  |  10053 bytes
+index.html  |  4887 bytes
+js/audio.js  |  1516 bytes
+js/boss-ai.js  |  31501 bytes
+js/combat.js  |  3886 bytes
+js/config.js  |  4418 bytes
+js/effects.js  |  5562 bytes
+js/environment.js  |  8425 bytes
+js/game.js  |  8813 bytes
+js/input.js  |  1799 bytes
+js/player.js  |  10417 bytes
+js/renderer.js  |  16429 bytes
+js/state.js  |  3667 bytes
+package.json  |  186 bytes
+server.js  |  1851 bytes
+tests/smoke-test.js  |  8566 bytes
+啟動遊戲.bat  |  396 bytes
+FILE_INVENTORY.txt  |  本檔案清單
