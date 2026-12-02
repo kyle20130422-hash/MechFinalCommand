@@ -57,7 +57,7 @@ export function updateBossAI() {
   const speedMultiplier = boss.kind === 'core'
     ? (boss.phase >= 2 ? 1.5 : boss.phase === 1 ? 1.25 : 1)
     : (boss.phase === 1 ? 1.28 : 1);
-  updateAdaptiveTactics(speedMultiplier);
+  trackPlayerMovement();
   switch (boss.kind) {
     case 'rifle': updateRifleBoss(speedMultiplier); break;
     case 'butcher': updateButcherBoss(speedMultiplier); break;
@@ -395,47 +395,17 @@ function updateSingularityBoss(multiplier) {
 }
 
 // 通用戰術分析：連續衝刺、長時間遠距離或黏著近戰，都會引來不同反制。
-function updateAdaptiveTactics(multiplier) {
+// 共用的只有玩家移動軌跡取樣，不在這裡替所有 Boss 發射相同的三連射或追蹤彈。
+function trackPlayerMovement() {
   if (game.state !== 'PLAYING') return;
   const behavior = game.behavior;
   const dx = player.x - behavior.lastX;
   const dy = player.y - behavior.lastY;
   behavior.velocityX = behavior.velocityX * 0.68 + dx * 0.32;
   behavior.velocityY = behavior.velocityY * 0.68 + dy * 0.32;
-
-  if (player.isDashing && !behavior.wasDashing) behavior.dashPressure = Math.min(1, behavior.dashPressure + 0.34);
   behavior.wasDashing = player.isDashing;
-  behavior.dashPressure *= 0.994;
-
-  const distance = Math.hypot(player.x - boss.x, player.y - boss.y);
-  behavior.farPressure = Math.max(0, Math.min(1, behavior.farPressure + (distance > 350 ? 0.008 : -0.018)));
-  behavior.closePressure = Math.max(0, Math.min(1, behavior.closePressure + (distance < 145 ? 0.012 : -0.022)));
   behavior.lastX = player.x;
   behavior.lastY = player.y;
-  if (behavior.adaptiveCooldown > 0) behavior.adaptiveCooldown--;
-  if (behavior.adaptiveCooldown > 0) return;
-
-  if (behavior.dashPressure >= 0.48) {
-    const leadX = clamp(player.x + behavior.velocityX * 15, 30, GAME_WIDTH - 30);
-    const leadY = clamp(player.y + behavior.velocityY * 15, 30, GAME_HEIGHT - 30);
-    const base = Math.atan2(leadY - boss.y, leadX - boss.x) * 180 / Math.PI;
-    for (const offset of [-11, 0, 11]) createEnemyBullet(boss.x, boss.y, base + offset, 6.1 * multiplier, '#ffbd65', 6, { adaptive: true });
-    behavior.dashPressure *= 0.25;
-    behavior.adaptiveCooldown = 155;
-    showMessage('ADAPTIVE AIM: DASH PREDICTION', 48);
-  } else if (behavior.farPressure >= 0.58) {
-    addAimedBullet(4.8 * multiplier, '#c5e9ff', 8, { homing: true, adaptive: true });
-    behavior.farPressure *= 0.3;
-    behavior.adaptiveCooldown = 170;
-    showMessage('ADAPTIVE AIM: PURSUIT ROUND', 48);
-  } else if (behavior.closePressure >= 0.66) {
-    const targetX = clamp(player.x + behavior.velocityX * 18, 45, GAME_WIDTH - 45);
-    const targetY = clamp(player.y + behavior.velocityY * 18, 45, GAME_HEIGHT - 45);
-    createWarningExplosion(targetX, targetY, { warningFrames: 42, maxRadius: 115, color: '#ff6b78', source: 'adaptive' });
-    behavior.closePressure *= 0.25;
-    behavior.adaptiveCooldown = 185;
-    showMessage('ADAPTIVE AIM: CLOSE-RANGE BURST', 48);
-  }
 }
 
 // 第一關追加 Boss：先以雷射線預告玩家預測位置，再沿整條射線狙擊。
