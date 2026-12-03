@@ -14,9 +14,27 @@
       <section id="start-screen" class="menu-screen" aria-label="主選單">
         <div class="eyebrow">MECH COMBAT PROTOCOL</div>
         <h1 class="game-title">機甲戰線<span>：最終指令</span></h1>
-        <p class="menu-description">選擇戰區、部署機體，迎戰失控的機械軍團。</p>
+        <p class="menu-description">選擇作戰模式、部署機體，迎戰失控的機械軍團。</p>
         <button id="start-button" class="menu-btn primary-btn" type="button">開始作戰 <span>START</span></button>
-        <div class="menu-footer">四大戰區 · 20 位 BOSS · 5 種機體</div>
+        <div class="menu-footer">四大戰區 · 20 位 BOSS · 5 種機體 · 無盡小怪生存</div>
+      </section>
+
+      <section id="mode-select-screen" class="menu-screen" style="display:none" aria-label="作戰模式選擇">
+        <div class="eyebrow">SELECT GAME MODE</div>
+        <h2 class="select-title">選擇作戰模式</h2>
+        <div class="mode-options">
+          <button id="mode-boss-button" class="mode-option" type="button">
+            <span class="mode-number">01</span>
+            <span class="mode-copy"><strong>Boss 挑戰</strong><small>選擇四大戰區，依序挑戰各關 Boss。</small></span>
+            <span class="mode-arrow">›</span>
+          </button>
+          <button id="mode-survival-button" class="mode-option survival-mode-option" type="button">
+            <span class="mode-number">∞</span>
+            <span class="mode-copy"><strong>肉鴿模式｜無盡小怪生存</strong><small>不會出現 Boss。小怪持續來襲，波次越高，敵人越多、越強，直到生命耗盡。</small></span>
+            <span class="mode-arrow">›</span>
+          </button>
+        </div>
+        <button id="mode-back-button" class="text-btn" type="button">← 返回主選單</button>
       </section>
 
       <section id="level-select-screen" class="menu-screen" style="display:none" aria-label="關卡選擇">
@@ -88,6 +106,11 @@
       <div id="boss-ui" style="display:none">
         <div id="boss-name">BOSS NAME</div>
         <div id="boss-hp-container"><div id="boss-hp-bar"></div></div>
+      </div>
+      <div id="survival-ui" style="display:none" aria-live="polite">
+        <span id="survival-wave">WAVE 1</span>
+        <span id="survival-time">00:00</span>
+        <span id="survival-kills">KILLS 0</span>
       </div>
       <div id="center-message">WARNING</div>
       <div id="dash-cooldown-container" style="display:none"><div id="dash-cooldown-bar"></div></div>

@@ -4,6 +4,19 @@ import { spawnParticles, createWarningExplosion } from './effects.js';
 import { damageBoss, playerHit } from './combat.js';
 import { sfxShoot, sfxDash, sfxHeal } from './audio.js';
 
+function damageSurvivalEnemy(enemy, amount, hitX = enemy.x, hitY = enemy.y) {
+  enemy.hp -= amount;
+  spawnParticles(hitX, hitY, enemy.color ?? '#fff', 5, 3);
+  if (enemy.hp > 0) return false;
+  const index = world.enemies.indexOf(enemy);
+  if (index >= 0) world.enemies.splice(index, 1);
+  game.score += enemy.score ?? 10;
+  if (game.survival) game.survival.kills++;
+  spawnParticles(enemy.x, enemy.y, enemy.color ?? '#fff', 18, 5);
+  if (Math.random() < 0.055) world.pickups.push({ x: enemy.x, y: enemy.y, type: 'heal' });
+  return true;
+}
+
 function applyGravityPull() {
   let pullX = 0;
   let pullY = 0;
@@ -131,7 +144,7 @@ export function updatePlayer() {
       player.lastShot = game.frame;
       sfxShoot();
     } else if (characterId === 'assassin' && input.isShooting && game.frame - player.lastShot > 15) {
-      world.playerSlashes.push({ x: player.x, y: player.y, angle, life: 10, radius: 52, damage: 9, hitBoss: false });
+      world.playerSlashes.push({ x: player.x, y: player.y, angle, life: 10, radius: 52, damage: 9, hitBoss: false, hitEnemies: [] });
       player.lastShot = game.frame;
       sfxShoot();
     } else if (characterId === 'reviver' && input.isShooting && game.frame - player.lastShot > 12) {
@@ -148,14 +161,22 @@ export function updatePlayer() {
 function updatePlayerWeapons() {
   for (let i = world.playerBullets.length - 1; i >= 0; i--) {
     const bullet = world.playerBullets[i];
-    if (bullet.type === 'homing' && boss.active && !boss.isShielded && !boss.isHidden) {
-      const angle = Math.atan2(boss.y - bullet.y, boss.x - bullet.x);
-      bullet.vx += Math.cos(angle) * 0.6;
-      bullet.vy += Math.sin(angle) * 0.6;
-      const speed = Math.hypot(bullet.vx, bullet.vy);
-      if (speed > 12) {
-        bullet.vx = (bullet.vx / speed) * 12;
-        bullet.vy = (bullet.vy / speed) * 12;
+    if (bullet.type === 'homing') {
+      let target = null;
+      if (boss.active && !boss.isShielded && !boss.isHidden) target = boss;
+      else if (game.mode === 'survival' && world.enemies.length) {
+        target = world.enemies.reduce((nearest, enemy) =>
+          !nearest || Math.hypot(enemy.x - bullet.x, enemy.y - bullet.y) < Math.hypot(nearest.x - bullet.x, nearest.y - bullet.y) ? enemy : nearest, null);
+      }
+      if (target) {
+        const angle = Math.atan2(target.y - bullet.y, target.x - bullet.x);
+        bullet.vx += Math.cos(angle) * 0.6;
+        bullet.vy += Math.sin(angle) * 0.6;
+        const speed = Math.hypot(bullet.vx, bullet.vy);
+        if (speed > 12) {
+          bullet.vx = (bullet.vx / speed) * 12;
+          bullet.vy = (bullet.vy / speed) * 12;
+        }
       }
     }
     bullet.x += bullet.vx;
@@ -165,6 +186,20 @@ function updatePlayerWeapons() {
       damageBoss(bullet.damage, bullet.x, bullet.y);
       world.playerBullets.splice(i, 1);
       continue;
+    }
+
+    if (game.mode === 'survival') {
+      let hitEnemy = false;
+      for (let e = world.enemies.length - 1; e >= 0; e--) {
+        const enemy = world.enemies[e];
+        if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < enemy.radius + bullet.radius) {
+          damageSurvivalEnemy(enemy, bullet.damage, bullet.x, bullet.y);
+          world.playerBullets.splice(i, 1);
+          hitEnemy = true;
+          break;
+        }
+      }
+      if (hitEnemy) continue;
     }
 
     let hitMinion = false;
@@ -203,6 +238,13 @@ function updatePlayerWeapons() {
       damageBoss(3, axe.x, axe.y, '#ff8800');
       axe.hitCooldown = 8;
     }
+    if (game.mode === 'survival' && axe.hitCooldown <= 0) {
+      const target = world.enemies.find(enemy => Math.hypot(axe.x - enemy.x, axe.y - enemy.y) < enemy.radius + axe.radius);
+      if (target) {
+        damageSurvivalEnemy(target, 4, axe.x, axe.y);
+        axe.hitCooldown = 8;
+      }
+    }
     const returned = axe.returnTimer <= 0 && Math.hypot(axe.x - player.x, axe.y - player.y) < axe.radius + player.visualRadius;
     const out = axe.x < -200 || axe.x > GAME_WIDTH + 200 || axe.y < -200 || axe.y > GAME_HEIGHT + 200;
     if (returned || out) world.playerAxes.splice(i, 1);
@@ -216,6 +258,15 @@ function updatePlayerWeapons() {
     if (!slash.hitBoss && slash.life <= 8 && boss.active && !boss.isShielded && !boss.isHidden && Math.hypot(slash.x - boss.x, slash.y - boss.y) < boss.radius + slash.radius) {
       slash.hitBoss = true;
       damageBoss(slash.damage, slash.x, slash.y, '#ff3333');
+    }
+    if (slash.life <= 8 && game.mode === 'survival') {
+      for (const enemy of [...world.enemies]) {
+        if (!slash.hitEnemies.includes(enemy) &&
+            Math.hypot(slash.x - enemy.x, slash.y - enemy.y) < enemy.radius + slash.radius) {
+          slash.hitEnemies.push(enemy);
+          damageSurvivalEnemy(enemy, slash.damage, slash.x, slash.y);
+        }
+      }
     }
     if (slash.life === 8) {
       for (let m = world.minions.length - 1; m >= 0; m--) {
@@ -237,6 +288,16 @@ function updatePlayerWeapons() {
     if (!explosion.hitBoss && boss.active && !boss.isShielded && !boss.isHidden && Math.hypot(boss.x - explosion.x, boss.y - explosion.y) < explosion.radius + boss.radius) {
       explosion.hitBoss = true;
       damageBoss(18, explosion.x, explosion.y, '#ffffff');
+    }
+    if (game.mode === 'survival') {
+      explosion.hitEnemies ??= [];
+      for (const enemy of [...world.enemies]) {
+        if (!explosion.hitEnemies.includes(enemy) &&
+            Math.hypot(enemy.x - explosion.x, enemy.y - explosion.y) < explosion.radius + enemy.radius) {
+          explosion.hitEnemies.push(enemy);
+          damageSurvivalEnemy(enemy, 18, enemy.x, enemy.y);
+        }
+      }
     }
     for (let j = world.enemyBullets.length - 1; j >= 0; j--) {
       if (Math.hypot(world.enemyBullets[j].x - explosion.x, world.enemyBullets[j].y - explosion.y) < explosion.radius) {

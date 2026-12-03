@@ -3,12 +3,15 @@ import { LEVELS, CHARACTERS } from '../js/config.js';
 import { game, boss, player, world } from '../js/state.js';
 import { updateBossAI } from '../js/boss-ai.js';
 import { updateEnvironment } from '../js/environment.js';
+import { startSurvivalRun, updateSurvivalMode } from '../js/survival.js';
+import { updatePlayer } from '../js/player.js';
 
 function reset(kind, levelIndex) {
   game.state = 'PLAYING';
   game.paused = false;
   game.selectedLevelIndex = levelIndex;
   game.currentBossIndex = 0;
+  game.mode = 'boss';
   game.difficulty = 1;
   game.currentPlayerClass = CHARACTERS[0];
   game.pendingBossDefeat = false;
@@ -50,6 +53,7 @@ assert.ok(!LEVELS[0].bosses.some(item => item.kind === 'core'), '機械神體不
 assert.equal(LEVELS[1].bosses.at(-1).kind, 'core', '機械神體必須是第二關最後一隻 Boss');
 assert.equal(LEVELS[1].bosses.at(-1).hp, 6200, '機械神體必須使用強化後生命值');
 assert.equal(game.difficulty, 1, '預設難度應為一星');
+assert.equal(game.mode, 'boss', '預設模式應為 Boss 挑戰');
 
 const twoStarBosses = [
   ['rifle', 0], ['butcher', 0], ['charger', 0], ['bomber', 0], ['general', 0], ['sniper', 0],
@@ -164,6 +168,34 @@ boss.timer1 = 87;
 updateBossAI();
 assert.ok(world.sniperBeams.length >= 2, '機械神體終焉階段應施放交叉神罰光束');
 
+// 肉鴿生存模式：不啟動 Boss，持續從戰場邊緣生成小怪。
+reset('rifle', 0);
+game.mode = 'survival';
+game.difficulty = 1;
+boss.active = false;
+game.state = 'PLAYING';
+startSurvivalRun();
+assert.equal(game.survival.wave, 1, '生存模式應從第一波開始');
+assert.equal(boss.active, false, '生存模式不應啟動 Boss');
+for (let i = 0; i < 30; i++) {
+  game.frame++;
+  updateSurvivalMode();
+}
+assert.ok(world.enemies.length > 0, '生存模式應持續生成小怪');
+assert.ok(world.enemies.every(enemy => enemy.hp > 0 && enemy.maxHp >= enemy.hp), '小怪應有有效生命值');
+
+const targetMob = world.enemies[0];
+targetMob.hp = 1;
+world.playerBullets.push({ x: targetMob.x, y: targetMob.y, vx: 0, vy: 0, radius: 5, damage: 2 });
+updatePlayer();
+assert.equal(world.enemies.includes(targetMob), false, '玩家子彈應能消滅小怪');
+assert.equal(game.survival.kills, 1, '消滅小怪應增加擊殺數');
+
+game.survival.elapsedFrames = 60 * 30 - 1;
+updateSurvivalMode();
+assert.equal(game.survival.wave, 2, '存活 30 秒後應進入第二波');
+
+game.mode = 'boss';
 reset('nun', 1);
 world.enemyBullets.push({ x: 699, y: 300, vx: 3, vy: 0, radius: 6, wallWave: true, waveColor: '#e8caff' });
 updateEnvironment();

@@ -318,3 +318,44 @@ canvas {
   .difficulty-actions { gap: 4px; }
   .difficulty-actions .menu-btn { padding: 10px 12px; font-size: 13px; }
 }
+
+
+/* 作戰模式選擇 */
+.mode-options { width: min(530px, 100%); display: flex; flex-direction: column; gap: 13px; margin: 18px 0 24px; }
+.mode-option {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 18px; align-items: center;
+  gap: 12px; min-height: 108px; width: 100%; padding: 17px 16px;
+  border: 1px solid #48404a; border-left: 3px solid #a33; border-radius: 4px;
+  background: rgba(255,255,255,.035); color: #fff; text-align: left; cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.mode-option:hover { border-color: #d66; background: rgba(255,51,51,.09); transform: translateX(2px); }
+.survival-mode-option { border-left-color: #58a99a; }
+.survival-mode-option:hover { border-color: #68d6bd; background: rgba(0,255,204,.07); }
+.mode-number { color: #bd6868; font: 900 23px Consolas, monospace; text-align: center; }
+.survival-mode-option .mode-number { color: #70d9c4; font-size: 27px; }
+.mode-copy { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+.mode-copy strong { font-size: 16px; }
+.mode-copy small { color: #aaaab5; font-size: 11px; line-height: 1.55; }
+.mode-arrow { color: #c66; font: 28px Consolas, monospace; }
+.survival-mode-option .mode-arrow { color: #70d9c4; }
+
+/* 肉鴿生存 HUD */
+#survival-ui {
+  position: absolute; z-index: 10; top: 43px; left: 50%; transform: translateX(-50%);
+  width: min(66%, 450px); display: flex; justify-content: space-between; gap: 8px;
+  padding: 7px 12px; border: 1px solid rgba(91,205,181,.55); border-radius: 4px;
+  background: rgba(4,18,19,.78); color: #d8fff4;
+  font: 800 clamp(10px, 2vw, 14px) Consolas, "Microsoft JhengHei", monospace;
+  letter-spacing: .5px; pointer-events: none; text-shadow: 0 1px 2px #000;
+}
+#survival-wave { color: #74e5c7; }
+#survival-time { color: #fff; }
+#survival-kills { color: #ffd27d; }
+@media (max-width: 520px) {
+  .mode-option { grid-template-columns: 34px minmax(0,1fr) 14px; gap: 8px; min-height: 96px; padding: 12px 9px; }
+  .mode-number { font-size: 19px; }
+  .mode-copy strong { font-size: 13px; }
+  .mode-copy small { font-size: 10px; }
+  #survival-ui { width: 78%; padding: 6px 8px; gap: 4px; font-size: 9px; }
+}

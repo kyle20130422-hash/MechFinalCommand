@@ -14,10 +14,14 @@ export function endGame(victory = false) {
   const title = document.getElementById('over-title');
   const score = document.getElementById('score-display');
   if (title) {
-    title.textContent = victory ? 'MISSION ACCOMPLISHED!' : 'YOU DIED';
+    title.textContent = game.mode === 'survival'
+      ? 'SURVIVAL ENDED'
+      : (victory ? 'MISSION ACCOMPLISHED!' : 'YOU DIED');
     title.style.color = victory ? '#00ffcc' : '#ff3333';
   }
-  if (score) score.textContent = `SCORE: ${game.score}`;
+  if (score) score.textContent = game.mode === 'survival'
+    ? `SCORE: ${game.score} · KILLS: ${game.survival?.kills ?? 0} · WAVE: ${game.survival?.wave ?? 1}`
+    : `SCORE: ${game.score}`;
   if (screen) screen.style.display = 'flex';
   showMessage(victory ? 'MISSION ACCOMPLISHED' : 'SYSTEM FAILURE', 120);
 }

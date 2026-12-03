@@ -3,6 +3,7 @@ import { game, boss, player, world, resetPlayer, resetBossRuntime, resetBehavior
 import { attachInput } from './input.js';
 import { updatePlayer } from './player.js';
 import { updateBossAI } from './boss-ai.js';
+import { startSurvivalRun, updateSurvivalMode } from './survival.js';
 import { updateEnvironment } from './environment.js';
 import { draw } from './renderer.js';
 import { spawnParticles, showMessage, updateEffects } from './effects.js';
@@ -13,6 +14,7 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const screens = {
   start: document.getElementById('start-screen'),
+  modes: document.getElementById('mode-select-screen'),
   levels: document.getElementById('level-select-screen'),
   characters: document.getElementById('char-select-screen'),
   difficulty: document.getElementById('difficulty-select-screen'),
@@ -44,10 +46,24 @@ function showStartScreen() {
   game.paused = false;
   canvas.style.display = 'none';
   document.getElementById('boss-ui').style.display = 'none';
+  document.getElementById('survival-ui').style.display = 'none';
   document.getElementById('dash-cooldown-container').style.display = 'none';
   document.getElementById('controls-info').style.display = 'none';
   hideAllMenus();
   screens.start.style.display = 'flex';
+}
+
+function showModeSelect() {
+  cancelAnimationFrame(game.loopId);
+  game.state = 'MENU';
+  game.paused = false;
+  canvas.style.display = 'none';
+  hideAllMenus();
+  document.getElementById('boss-ui').style.display = 'none';
+  document.getElementById('survival-ui').style.display = 'none';
+  document.getElementById('dash-cooldown-container').style.display = 'none';
+  document.getElementById('controls-info').style.display = 'none';
+  screens.modes.style.display = 'flex';
 }
 
 function showLevelSelect() {
@@ -78,7 +94,10 @@ function showLevelSelect() {
 function showCharacterSelect() {
   hideAllMenus();
   screens.characters.style.display = 'flex';
-  document.getElementById('selected-level-label').textContent = LEVELS[game.selectedLevelIndex].name;
+  document.getElementById('selected-level-label').textContent = game.mode === 'survival'
+    ? '肉鴿模式：無盡小怪生存'
+    : LEVELS[game.selectedLevelIndex].name;
+  document.getElementById('char-back-button').textContent = game.mode === 'survival' ? '← 返回模式選擇' : '← 更換關卡';
   updateCharacterUI();
 }
 
@@ -90,10 +109,16 @@ function changeCharacter(direction) {
 function updateDifficultyUI() {
   const level = LEVELS[game.selectedLevelIndex];
   const character = CHARACTERS[game.selectedCharIndex];
-  document.getElementById('difficulty-summary').textContent = `${level.name} · ${character.name}`;
-  document.getElementById('difficulty-description').textContent = game.difficulty === 2
-    ? '二星複合戰術：Boss 生命提高 22%、彈幕速度提高 12%，並新增符合各 Boss 戰鬥定位的第二套攻擊。'
-    : '一星標準作戰：使用原本的 Boss 生命、速度與攻擊配置。';
+  document.getElementById('difficulty-summary').textContent = game.mode === 'survival'
+    ? `肉鴿生存模式 · ${character.name}`
+    : `${level.name} · ${character.name}`;
+  document.getElementById('difficulty-description').textContent = game.mode === 'survival'
+    ? (game.difficulty === 2
+      ? '二星生存：小怪生命提高 25%、移動與射擊速度提高 12%，敵人生成間隔縮短。'
+      : '一星生存：小怪持續來襲，存活時間越長，敵人數量與強度越高。')
+    : (game.difficulty === 2
+      ? '二星複合戰術：Boss 生命提高 22%、彈幕速度提高 12%，並新增符合各 Boss 戰鬥定位的第二套攻擊。'
+      : '一星標準作戰：使用原本的 Boss 生命、速度與攻擊配置。');
   document.querySelectorAll('.difficulty-option').forEach(button => {
     const selected = Number(button.dataset.difficulty) === game.difficulty;
     button.classList.toggle('selected', selected);
@@ -118,6 +143,7 @@ function clearCombatObjects() {
   world.axes.length = 0;
   world.bombs.length = 0;
   world.minions.length = 0;
+  world.enemies.length = 0;
   world.playerTrails.length = 0;
   world.playerAxes.length = 0;
   world.playerSlashes.length = 0;
@@ -189,7 +215,8 @@ function loop() {
   if (!game.paused) {
     game.frame++;
     updatePlayer();
-    updateBossAI();
+    if (game.mode === 'survival') updateSurvivalMode();
+    else updateBossAI();
     updateEnvironment();
     updateEffects();
 
@@ -229,21 +256,42 @@ function startGame() {
   game.advanceBossAfterTransition = false;
   player.speed = game.currentPlayerClass.baseSpeed;
   resetPlayer();
-  document.getElementById('boss-ui').style.display = 'block';
+  resetBossRuntime();
   document.getElementById('dash-cooldown-container').style.display = 'block';
   document.getElementById('controls-info').style.display = 'block';
   canvas.style.display = 'block';
   screens.gameOver.style.display = 'none';
-  loadBoss(0);
+  if (game.mode === 'survival') {
+    document.getElementById('boss-ui').style.display = 'none';
+    document.getElementById('survival-ui').style.display = 'flex';
+    startSurvivalRun();
+    showMessage('ENDLESS HOSTILES INBOUND', 100);
+  } else {
+    document.getElementById('boss-ui').style.display = 'block';
+    document.getElementById('survival-ui').style.display = 'none';
+    loadBoss(0);
+  }
   game.startFrame = game.frame;
   loop();
 }
 
 function init() {
   attachInput(canvas, togglePause);
-  document.getElementById('start-button').addEventListener('click', showLevelSelect);
-  document.getElementById('level-back-button').addEventListener('click', showStartScreen);
-  document.getElementById('char-back-button').addEventListener('click', showLevelSelect);
+  document.getElementById('start-button').addEventListener('click', showModeSelect);
+  document.getElementById('mode-back-button').addEventListener('click', showStartScreen);
+  document.getElementById('mode-boss-button').addEventListener('click', () => {
+    game.mode = 'boss';
+    showLevelSelect();
+  });
+  document.getElementById('mode-survival-button').addEventListener('click', () => {
+    game.mode = 'survival';
+    showCharacterSelect();
+  });
+  document.getElementById('level-back-button').addEventListener('click', showModeSelect);
+  document.getElementById('char-back-button').addEventListener('click', () => {
+    if (game.mode === 'survival') showModeSelect();
+    else showLevelSelect();
+  });
   document.getElementById('char-prev-button').addEventListener('click', () => changeCharacter(-1));
   document.getElementById('char-next-button').addEventListener('click', () => changeCharacter(1));
   document.getElementById('confirm-character-button').addEventListener('click', showDifficultySelect);
@@ -260,7 +308,10 @@ function init() {
     document.getElementById('controls-info').style.display = 'none';
     canvas.style.display = 'none';
   });
-  document.getElementById('change-level-button').addEventListener('click', showLevelSelect);
+  document.getElementById('change-level-button').addEventListener('click', () => {
+    if (game.mode === 'survival') showModeSelect();
+    else showLevelSelect();
+  });
   document.getElementById('restart-button').addEventListener('click', startGame);
   showStartScreen();
 }

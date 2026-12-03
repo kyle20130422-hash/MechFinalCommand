@@ -28,6 +28,47 @@ function drawMinion(ctx, minion, frame) {
   ctx.restore();
 }
 
+function drawSurvivalEnemy(ctx, enemy, frame) {
+  ctx.save();
+  ctx.translate(enemy.x, enemy.y);
+  ctx.rotate(enemy.type === 'runner' ? frame * 0.06 : frame * 0.018);
+  ctx.fillStyle = enemy.color;
+  ctx.strokeStyle = '#f7f4ee';
+  ctx.lineWidth = enemy.type === 'heavy' ? 2.5 : 1.7;
+  ctx.beginPath();
+  if (enemy.type === 'heavy') {
+    ctx.rect(-enemy.radius, -enemy.radius, enemy.radius * 2, enemy.radius * 2);
+  } else if (enemy.type === 'runner') {
+    ctx.moveTo(0, -enemy.radius);
+    ctx.lineTo(enemy.radius, 0);
+    ctx.lineTo(0, enemy.radius);
+    ctx.lineTo(-enemy.radius, 0);
+    ctx.closePath();
+  } else {
+    ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-enemy.radius * 0.48, 0);
+  ctx.lineTo(enemy.radius * 0.48, 0);
+  if (enemy.ranged) {
+    ctx.moveTo(0, -enemy.radius * 0.48);
+    ctx.lineTo(0, enemy.radius * 0.48);
+  }
+  ctx.strokeStyle = 'rgba(10,15,22,.85)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  if (enemy.type === 'heavy' || enemy.hp < enemy.maxHp) {
+    const width = enemy.radius * 2.2;
+    ctx.fillStyle = 'rgba(0,0,0,.65)';
+    ctx.fillRect(-width / 2, -enemy.radius - 8, width, 3);
+    ctx.fillStyle = '#8bffb5';
+    ctx.fillRect(-width / 2, -enemy.radius - 8, width * Math.max(0, enemy.hp / enemy.maxHp), 3);
+  }
+  ctx.restore();
+}
+
 function drawBoss(ctx, frame) {
   if (!(boss.hp > 0) || (game.state !== 'PLAYING' && game.state !== 'TRANSITION') || boss.isHidden) return;
   ctx.save();
@@ -278,6 +319,7 @@ export function draw(canvas, ctx) {
   }
 
   for (const minion of world.minions) drawMinion(ctx, minion, game.frame);
+  for (const enemy of world.enemies) drawSurvivalEnemy(ctx, enemy, game.frame);
 
   for (const decoy of world.bossDecoys) {
     ctx.beginPath();
@@ -418,13 +460,27 @@ export function draw(canvas, ctx) {
   ctx.stroke();
 
   const level = LEVELS[game.selectedLevelIndex];
+  const survivalState = game.survival ?? { wave: 1, elapsedFrames: 0, kills: 0 };
   const stageLabel = document.getElementById('stage-display');
   const livesLabel = document.getElementById('lives-display');
   const bossName = document.getElementById('boss-name');
   const bossBar = document.getElementById('boss-hp-bar');
   const dashBar = document.getElementById('dash-cooldown-bar');
-  if (stageLabel) stageLabel.textContent = `${level.name.split('：')[0]} · BOSS ${game.currentBossIndex + 1}/${level.bosses.length}`;
+  if (stageLabel) stageLabel.textContent = game.mode === 'survival'
+    ? `肉鴿生存 · ${game.difficulty === 2 ? '★★' : '★'} · 第 ${survivalState.wave} 波`
+    : `${level.name.split('：')[0]} · ${game.difficulty === 2 ? '★★' : '★'} · BOSS ${game.currentBossIndex + 1}/${level.bosses.length}`;
   if (livesLabel) livesLabel.textContent = `LIVES: ${'❤️'.repeat(Math.max(0, game.lives))}`;
+  const survivalUi = document.getElementById('survival-ui');
+  if (survivalUi) survivalUi.style.display = game.mode === 'survival' ? 'flex' : 'none';
+  const survivalWave = document.getElementById('survival-wave');
+  const survivalTime = document.getElementById('survival-time');
+  const survivalKills = document.getElementById('survival-kills');
+  if (survivalWave) survivalWave.textContent = `WAVE ${survivalState.wave}`;
+  if (survivalTime) {
+    const totalSeconds = Math.floor(survivalState.elapsedFrames / 60);
+    survivalTime.textContent = `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
+  }
+  if (survivalKills) survivalKills.textContent = `KILLS ${survivalState.kills}`;
   if (bossName) bossName.textContent = boss.name || 'BOSS';
   if (bossBar) bossBar.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
   if (dashBar) {
