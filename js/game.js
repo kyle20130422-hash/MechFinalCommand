@@ -15,6 +15,7 @@ const screens = {
   start: document.getElementById('start-screen'),
   levels: document.getElementById('level-select-screen'),
   characters: document.getElementById('char-select-screen'),
+  difficulty: document.getElementById('difficulty-select-screen'),
   gameOver: document.getElementById('game-over-screen')
 };
 
@@ -86,6 +87,31 @@ function changeCharacter(direction) {
   updateCharacterUI();
 }
 
+function updateDifficultyUI() {
+  const level = LEVELS[game.selectedLevelIndex];
+  const character = CHARACTERS[game.selectedCharIndex];
+  document.getElementById('difficulty-summary').textContent = `${level.name} · ${character.name}`;
+  document.getElementById('difficulty-description').textContent = game.difficulty === 2
+    ? '二星複合戰術：Boss 生命提高 22%、攻擊速度提高 12%，並新增符合各 Boss 戰鬥定位的第二套攻擊。'
+    : '一星標準作戰：使用原本的 Boss 生命、速度與攻擊配置。';
+  document.querySelectorAll('.difficulty-option').forEach(button => {
+    const selected = Number(button.dataset.difficulty) === game.difficulty;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function showDifficultySelect() {
+  hideAllMenus();
+  screens.difficulty.style.display = 'flex';
+  updateDifficultyUI();
+}
+
+function selectDifficulty(value) {
+  game.difficulty = value === 2 ? 2 : 1;
+  updateDifficultyUI();
+}
+
 function clearCombatObjects() {
   world.playerBullets.length = 0;
   world.enemyBullets.length = 0;
@@ -118,8 +144,9 @@ function loadBoss(index) {
   const data = level.bosses[index];
   boss.kind = data.kind;
   boss.name = data.name;
-  boss.maxHp = data.hp;
-  boss.hp = data.hp;
+  const bossHealthScale = game.difficulty === 2 ? 1.22 : 1;
+  boss.maxHp = Math.round(data.hp * bossHealthScale);
+  boss.hp = boss.maxHp;
   boss.color = data.color;
   boss.radius = data.radius;
   boss.x = canvas.width / 2;
@@ -134,7 +161,8 @@ function loadBoss(index) {
   showMessage(`WARNING: ${data.name} 接近中`, 120);
   document.getElementById('boss-name').textContent = data.name;
   document.getElementById('boss-hp-bar').style.width = '100%';
-  document.getElementById('stage-display').textContent = `${level.name.split('：')[0]} · BOSS ${index + 1}/${level.bosses.length}`;
+  const difficultyMark = game.difficulty === 2 ? '★★' : '★';
+  document.getElementById('stage-display').textContent = `${level.name.split('：')[0]} · ${difficultyMark} · BOSS ${index + 1}/${level.bosses.length}`;
 }
 
 function handleBossDefeated() {
@@ -218,7 +246,12 @@ function init() {
   document.getElementById('char-back-button').addEventListener('click', showLevelSelect);
   document.getElementById('char-prev-button').addEventListener('click', () => changeCharacter(-1));
   document.getElementById('char-next-button').addEventListener('click', () => changeCharacter(1));
-  document.getElementById('confirm-character-button').addEventListener('click', startGame);
+  document.getElementById('confirm-character-button').addEventListener('click', showDifficultySelect);
+  document.getElementById('difficulty-back-button').addEventListener('click', showCharacterSelect);
+  document.querySelectorAll('.difficulty-option').forEach(button => {
+    button.addEventListener('click', () => selectDifficulty(Number(button.dataset.difficulty)));
+  });
+  document.getElementById('confirm-difficulty-button').addEventListener('click', startGame);
   document.getElementById('change-mech-button').addEventListener('click', () => {
     cancelAnimationFrame(game.loopId);
     showCharacterSelect();

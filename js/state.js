@@ -6,6 +6,7 @@ export const game = {
   frame: 0,
   selectedLevelIndex: 0,
   selectedCharIndex: 0,
+  difficulty: 1,
   currentPlayerClass: CHARACTERS[0],
   currentBossIndex: 0,
   lives: 3,

@@ -9,6 +9,7 @@ function reset(kind, levelIndex) {
   game.paused = false;
   game.selectedLevelIndex = levelIndex;
   game.currentBossIndex = 0;
+  game.difficulty = 1;
   game.currentPlayerClass = CHARACTERS[0];
   game.pendingBossDefeat = false;
   boss.active = true;
@@ -48,6 +49,21 @@ assert.equal(LEVELS.reduce((sum, level) => sum + level.bosses.length, 0), 20, '�
 assert.ok(!LEVELS[0].bosses.some(item => item.kind === 'core'), '機械神體不應再出現在第一關');
 assert.equal(LEVELS[1].bosses.at(-1).kind, 'core', '機械神體必須是第二關最後一隻 Boss');
 assert.equal(LEVELS[1].bosses.at(-1).hp, 6200, '機械神體必須使用強化後生命值');
+assert.equal(game.difficulty, 1, '預設難度應為一星');
+
+const twoStarBosses = [
+  ['rifle', 0], ['butcher', 0], ['charger', 0], ['bomber', 0], ['general', 0], ['sniper', 0],
+  ['nun', 1], ['pope', 1], ['vampire', 1], ['cultLeader', 1], ['bishop', 1], ['core', 1],
+  ['bulletStorm', 2], ['ghost', 2], ['mother', 2], ['singularity', 2], ['observer', 2],
+  ['watcher', 3], ['prototype', 3], ['mimic', 3]
+];
+for (const [kind, levelIndex] of twoStarBosses) {
+  reset(kind, levelIndex);
+  game.difficulty = 2;
+  boss.timer1 = 107;
+  updateBossAI();
+  assert.ok(world.enemyBullets.some(bullet => bullet.twoStar), `${kind} 在二星難度應施放專屬副攻擊`);
+}
 
 reset('nun', 1);
 boss.timer1 = 81;

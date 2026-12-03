@@ -52,7 +52,30 @@
         </div>
         <div class="character-actions">
           <button id="char-back-button" class="text-btn" type="button">← 更換關卡</button>
-          <button id="confirm-character-button" class="menu-btn confirm-btn" type="button">出擊 <span>DEPLOY</span></button>
+          <button id="confirm-character-button" class="menu-btn confirm-btn" type="button">選擇星級 <span>NEXT</span></button>
+        </div>
+      </section>
+
+      <section id="difficulty-select-screen" class="menu-screen" style="display:none" aria-label="難度選擇">
+        <div class="eyebrow">SELECT THREAT LEVEL</div>
+        <h2 class="select-title">選擇作戰星級</h2>
+        <p id="difficulty-summary" class="difficulty-summary">第一關：機甲前線 · 步槍兵</p>
+        <div class="difficulty-options">
+          <button class="difficulty-option selected" type="button" data-difficulty="1" aria-pressed="true">
+            <span class="difficulty-stars">★☆☆</span>
+            <strong>一星難度｜標準作戰</strong>
+            <small>維持原本 Boss 生命、速度與攻擊模式。</small>
+          </button>
+          <button class="difficulty-option" type="button" data-difficulty="2" aria-pressed="false">
+            <span class="difficulty-stars">★★☆</span>
+            <strong>二星難度｜複合戰術</strong>
+            <small>Boss 生命與攻擊速度提高，每隻 Boss 額外加入專屬副攻擊，與原有招式交錯施放。</small>
+          </button>
+        </div>
+        <p id="difficulty-description" class="difficulty-description">標準作戰：使用原本的 Boss 攻擊配置。</p>
+        <div class="difficulty-actions">
+          <button id="difficulty-back-button" class="text-btn" type="button">← 更換機體</button>
+          <button id="confirm-difficulty-button" class="menu-btn confirm-btn" type="button">開始作戰 <span>DEPLOY</span></button>
         </div>
       </section>
 

@@ -54,9 +54,10 @@ export function updateBossAI() {
     addScreenShake(10, 20);
   }
 
-  const speedMultiplier = boss.kind === 'core'
+  const baseSpeedMultiplier = boss.kind === 'core'
     ? (boss.phase >= 2 ? 1.5 : boss.phase === 1 ? 1.25 : 1)
     : (boss.phase === 1 ? 1.28 : 1);
+  const speedMultiplier = baseSpeedMultiplier * (game.difficulty === 2 ? 1.12 : 1);
   trackPlayerMovement();
   switch (boss.kind) {
     case 'rifle': updateRifleBoss(speedMultiplier); break;
@@ -81,6 +82,7 @@ export function updateBossAI() {
     case 'prototype': updatePrototypeBoss(speedMultiplier); break;
     default: break;
   }
+  if (game.difficulty === 2 && boss.active) updateTwoStarBossAttack(speedMultiplier);
 }
 
 function updateRifleBoss(multiplier) {
@@ -392,6 +394,130 @@ function updateSingularityBoss(multiplier) {
     addAimedBullet(3.3 * multiplier, '#17121f', 13, { blackHole: true, color: '#17121f', maxAge: 115 });
   }
   if (boss.phase && boss.timer1 % 90 === 0) fireRadial(12, 4.2, '#7b5c9e', 5, boss.timer1 * 2);
+}
+
+
+function fireTwoStarFan(speed, color, radius, offsets, extra = {}) {
+  for (const offset of offsets) addAimedBullet(speed, color, radius, { ...extra, twoStar: true }, offset);
+}
+
+function fireTwoStarRing(count, speed, color, radius, offset = 0, extra = {}) {
+  for (let i = 0; i < count; i++) {
+    createEnemyBullet(boss.x, boss.y, offset + i * (360 / count), speed, color, radius, { ...extra, twoStar: true });
+  }
+}
+
+// 每隻 Boss 的副攻擊與原本 AI 計時器分開運作，能和主招式形成複合彈幕。
+function updateTwoStarBossAttack(multiplier) {
+  const empowered = boss.phase >= 1;
+  const speed = multiplier * (empowered ? 1.08 : 1);
+  const interval = empowered ? 84 : 108;
+  if (boss.timer1 % interval !== 0) return;
+
+  switch (boss.kind) {
+    case 'rifle':
+      // 步槍兵：點射之外加入五方向交叉壓制射擊。
+      fireTwoStarFan(5.4 * speed, '#ffca70', 5, [-26, -13, 0, 13, 26]); break;
+    case 'butcher':
+      // 屠夫：重斧揮擊後追加近身屠戮震波與碎刃。
+      createShockwave(boss.x, boss.y, { maxRadius: 330, speed: 7.2, width: 15, color: '#d94d4d' });
+      fireTwoStarFan(4.8 * speed, '#ff7770', 6, [-20, 0, 20]); break;
+    case 'charger': {
+      // 衝鋒兵：標記玩家預判位置，配合直線掃射形成衝撞區。
+      const tx = clamp(player.x + game.behavior.velocityX * 18, 65, GAME_WIDTH - 65);
+      const ty = clamp(player.y + game.behavior.velocityY * 18, 90, GAME_HEIGHT - 65);
+      createWarningExplosion(tx, ty, { warningFrames: 42, maxRadius: 86, color: '#4de8f0', source: 'twoStar-charger' });
+      fireTwoStarFan(6.2 * speed, '#7af8ff', 5, [-12, 0, 12]); break;
+    }
+    case 'bomber': {
+      // 爆破兵：原本單點轟炸擴展為三點交錯轟炸，保留預警時間。
+      const dx = clamp(game.behavior.velocityX * 14, -52, 52);
+      const dy = clamp(game.behavior.velocityY * 14, -42, 42);
+      createWarningExplosion(clamp(player.x - 74 + dx, 55, GAME_WIDTH - 55), clamp(player.y + dy, 55, GAME_HEIGHT - 55), { warningFrames: 48, maxRadius: 82, color: '#ff823f', source: 'twoStar-bomber' });
+      createWarningExplosion(clamp(player.x + 74 + dx, 55, GAME_WIDTH - 55), clamp(player.y - dy, 55, GAME_HEIGHT - 55), { warningFrames: 48, maxRadius: 82, color: '#ffbd45', source: 'twoStar-bomber' });
+      fireTwoStarFan(5.3 * speed, '#ffd46a', 6, [-10, 10]); break;
+    }
+    case 'general':
+      // 將軍：本體發出集結號令，多方向軍令彈幕掩護部屬。
+      fireTwoStarRing(12, 3.8 * speed, '#83e18a', 6, boss.timer1 * 1.7, { commandVolley: true });
+      fireTwoStarFan(5.0 * speed, '#a9ff9e', 5, [-8, 8], { commandVolley: true }); break;
+    case 'sniper':
+      // 狙擊手：雷射鎖定期間加入精準散射，逼迫玩家改變路線。
+      fireTwoStarFan(6.4 * speed, '#ffe39a', 5, [-9, 0, 9], { precisionRound: true }); break;
+    case 'nun':
+      // 修女：祈禱波彈以外，再敲出大範圍聖音衝擊環。
+      createShockwave(boss.x, boss.y, { maxRadius: 400, speed: 6.2, width: 13, color: '#e8caff' });
+      fireTwoStarFan(5.6 * speed, '#f7eaff', 6, [-16, 0, 16], { wallWave: true, waveColor: '#e8caff' }); break;
+    case 'pope':
+      // 教皇：衝擊波與隱形裁決彈之外，再展開可見聖徽彈環。
+      fireTwoStarRing(16, 3.9 * speed, '#fff0b8', 6, boss.timer1 * 1.25, { holySigil: true }); break;
+    case 'vampire':
+      // 吸血鬼：血刃彈附加吸血效果，形成寬幅扇形追擊。
+      fireTwoStarFan(5.7 * speed, '#ff527c', 7, [-30, -15, 0, 15, 30], { lifeSteal: 22, bloodBlade: true }); break;
+    case 'cultLeader':
+      // 邪教主：召喚爆炸傀儡的同時，追加獻祭符文環。
+      fireTwoStarRing(10, 4.1 * speed, '#c77aff', 6, boss.timer1 * -1.4, { ritualRune: true });
+      fireTwoStarFan(5.0 * speed, '#e0a2ff', 5, [-12, 12], { ritualRune: true }); break;
+    case 'bishop':
+      // 主教：能量牆切割空間時，金色審判彈從本體擴散。
+      fireTwoStarRing(14, 4.0 * speed, '#ffe4a0', 7, boss.timer1 * 1.8, { judgmentShard: true }); break;
+    case 'core':
+      // 神體：複合神諭彈幕保留旋轉安全缺口，避免全屏封鎖。
+      for (let i = 0; i < 32; i++) {
+        const angle = boss.attackAngle + i * (360 / 32);
+        const gapAngle = boss.timer1 * 0.82;
+        const delta = ((angle - gapAngle + 540) % 360) - 180;
+        if (Math.abs(delta) < 18 || Math.abs(Math.abs(delta) - 180) < 18) continue;
+        createEnemyBullet(boss.x, boss.y, angle, 4.8 * speed, '#fff0bd', 7, { twoStar: true, coreJudgement: true });
+      }
+      boss.attackAngle += 9; break;
+    case 'bulletStorm':
+      // 積光兵：主環形彈幕之外，再加一層反向旋轉的內圈彈。
+      fireTwoStarRing(24, 3.4 * speed, '#9afff4', 4, -boss.timer1 * 2.1, { innerSpiral: true }); break;
+    case 'ghost':
+      // 幽靈：以分身殘影為中心布下延遲爆點，並以幻影彈掩護瞬移。
+      for (let i = 0; i < 3; i++) {
+        const angle = (boss.timer1 * 2 + i * 120) * Math.PI / 180;
+        const x = clamp(boss.x + Math.cos(angle) * 92, 45, GAME_WIDTH - 45);
+        const y = clamp(boss.y + Math.sin(angle) * 92, 45, GAME_HEIGHT - 45);
+        createWarningExplosion(x, y, { warningFrames: 50, maxRadius: 76, color: '#9ba8ff', source: 'twoStar-ghost' });
+      }
+      fireTwoStarFan(5.2 * speed, '#c7ceff', 5, [-14, 0, 14], { phantomRound: true }); break;
+    case 'mother':
+      // 母體：護衛無人機同步鎖定玩家，與本體修復／召喚循環形成夾擊。
+      if (world.minions.length) for (const minion of world.minions.slice(0, 3)) {
+        const angle = Math.atan2(player.y - minion.y, player.x - minion.x) * 180 / Math.PI;
+        createEnemyBullet(minion.x, minion.y, angle, 4.6 * speed, '#efb4ff', 5, { twoStar: true, droneVolley: true });
+      }
+      fireTwoStarFan(5.3 * speed, '#e5a8ff', 6, [-18, 0, 18], { droneVolley: true }); break;
+    case 'singularity':
+      // 奇點：黑洞彈與重力井運作時，外圈也會釋放緩速引力碎片。
+      fireTwoStarRing(12, 3.1 * speed, '#8c73b8', 7, boss.timer1 * 1.6, { gravityShard: true }); break;
+    case 'observer':
+      // 監視者：反射玩家彈幕之餘，發射帶反射標記的數據截擊彈。
+      fireTwoStarFan(5.4 * speed, '#7ff2ff', 6, [-24, -12, 0, 12, 24], { reflected: true, dataIntercept: true }); break;
+    case 'watcher': {
+      // 觀測者：預判彈幕之外，再轟炸玩家速度向量前方的兩個逃生點。
+      const lx = clamp(player.x + game.behavior.velocityX * 34, 65, GAME_WIDTH - 65);
+      const ly = clamp(player.y + game.behavior.velocityY * 34, 65, GAME_HEIGHT - 65);
+      createWarningExplosion(clamp(lx - 58, 50, GAME_WIDTH - 50), ly, { warningFrames: 58, maxRadius: 92, color: '#76d9ff', source: 'twoStar-watcher' });
+      createWarningExplosion(clamp(lx + 58, 50, GAME_WIDTH - 50), ly, { warningFrames: 58, maxRadius: 92, color: '#76d9ff', source: 'twoStar-watcher' });
+      fireTwoStarFan(5.8 * speed, '#a5e9ff', 5, [-10, 10], { homing: true, adaptive: true }); break;
+    }
+    case 'prototype': {
+      // 原型仿生體：依目前模仿的機體風格改變第二波攻擊色彩。
+      const styleColor = { rifleman:'#e1efff', saint:'#ffe28a', mercenary:'#ffac58', assassin:'#ff7777', reviver:'#c9a5ff' }[boss.prototypeStyle] ?? '#d9e6f5';
+      fireTwoStarFan(5.5 * speed, styleColor, 6, [-20, -10, 0, 10, 20], { prototypeCopy: true }); break;
+    }
+    case 'mimic': {
+      // 仿生人：依玩家機體調整副攻擊，保留角色模仿主招式。
+      const classId = game.currentPlayerClass.id;
+      const color = { rifleman:'#56dfff', saint:'#ffe16b', mercenary:'#ffac58', assassin:'#ff6464', reviver:'#bd72ff' }[classId] ?? '#e7edf5';
+      const spread = classId === 'assassin' ? [-34,-17,0,17,34] : classId === 'reviver' ? [-22,-11,0,11,22] : [-26,-13,0,13,26];
+      fireTwoStarFan(5.8 * speed, color, 6, spread, { mimicCopy: classId }); break;
+    }
+    default: break;
+  }
 }
 
 // 通用戰術分析：連續衝刺、長時間遠距離或黏著近戰，都會引來不同反制。
