@@ -73,6 +73,7 @@ function showLevelSelect() {
   canvas.style.display = 'none';
   hideAllMenus();
   document.getElementById('boss-ui').style.display = 'none';
+  document.getElementById('survival-ui').style.display = 'none';
   document.getElementById('dash-cooldown-container').style.display = 'none';
   document.getElementById('controls-info').style.display = 'none';
   const list = document.getElementById('level-list');
@@ -93,6 +94,8 @@ function showLevelSelect() {
 
 function showCharacterSelect() {
   hideAllMenus();
+  document.getElementById('boss-ui').style.display = 'none';
+  document.getElementById('survival-ui').style.display = 'none';
   screens.characters.style.display = 'flex';
   document.getElementById('selected-level-label').textContent = game.mode === 'survival'
     ? '肉鴿模式：無盡小怪生存'
