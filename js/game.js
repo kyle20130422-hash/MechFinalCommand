@@ -92,7 +92,7 @@ function updateDifficultyUI() {
   const character = CHARACTERS[game.selectedCharIndex];
   document.getElementById('difficulty-summary').textContent = `${level.name} · ${character.name}`;
   document.getElementById('difficulty-description').textContent = game.difficulty === 2
-    ? '二星複合戰術：Boss 生命提高 22%、攻擊速度提高 12%，並新增符合各 Boss 戰鬥定位的第二套攻擊。'
+    ? '二星複合戰術：Boss 生命提高 22%、彈幕速度提高 12%，並新增符合各 Boss 戰鬥定位的第二套攻擊。'
     : '一星標準作戰：使用原本的 Boss 生命、速度與攻擊配置。';
   document.querySelectorAll('.difficulty-option').forEach(button => {
     const selected = Number(button.dataset.difficulty) === game.difficulty;
