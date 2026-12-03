@@ -3,7 +3,7 @@ import { LEVELS, CHARACTERS } from '../js/config.js';
 import { game, boss, player, world } from '../js/state.js';
 import { updateBossAI } from '../js/boss-ai.js';
 import { updateEnvironment } from '../js/environment.js';
-import { startSurvivalRun, updateSurvivalMode } from '../js/survival.js';
+import { startSurvivalRun, updateSurvivalMode, updateBossSupportMobs } from '../js/survival.js';
 import { updatePlayer } from '../js/player.js';
 
 function reset(kind, levelIndex) {
@@ -68,6 +68,24 @@ for (const [kind, levelIndex] of twoStarBosses) {
   updateBossAI();
   assert.ok(world.enemyBullets.some(bullet => bullet.twoStar), `${kind} 在二星難度應施放專屬副攻擊`);
 }
+reset('rifle', 0);
+game.difficulty = 3;
+boss.timer1 = 107;
+updateBossAI();
+assert.ok(world.enemyBullets.some(bullet => bullet.twoStar), '三星必須保留二星複合攻擊');
+const savedRandom = Math.random;
+Math.random = () => 0.05;
+game.frame = 150;
+game.survival = { wave: 1, elapsedFrames: 0, kills: 0, spawnTimer: 0, bossSpawnTimer: 1 };
+updateBossSupportMobs();
+assert.equal(world.enemies.length, 1, '三星 Boss 戰可依低機率生成增援');
+Math.random = savedRandom;
+reset('rifle', 0);
+game.difficulty = 2;
+game.survival = { wave: 1, elapsedFrames: 0, kills: 0, spawnTimer: 0, bossSpawnTimer: 1 };
+game.frame = 150;
+updateBossSupportMobs();
+assert.equal(world.enemies.length, 0, '二星 Boss 戰不應生成三星增援');
 
 reset('nun', 1);
 boss.timer1 = 81;

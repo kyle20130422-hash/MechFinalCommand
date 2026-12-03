@@ -57,7 +57,7 @@ export function updateBossAI() {
   const baseSpeedMultiplier = boss.kind === 'core'
     ? (boss.phase >= 2 ? 1.5 : boss.phase === 1 ? 1.25 : 1)
     : (boss.phase === 1 ? 1.28 : 1);
-  const speedMultiplier = baseSpeedMultiplier * (game.difficulty === 2 ? 1.12 : 1);
+  const speedMultiplier = baseSpeedMultiplier * (game.difficulty >= 2 ? 1.12 : 1);
   trackPlayerMovement();
   switch (boss.kind) {
     case 'rifle': updateRifleBoss(speedMultiplier); break;
@@ -82,7 +82,7 @@ export function updateBossAI() {
     case 'prototype': updatePrototypeBoss(speedMultiplier); break;
     default: break;
   }
-  if (game.difficulty === 2 && boss.active) updateTwoStarBossAttack(speedMultiplier);
+  if (game.difficulty >= 2 && boss.active) updateTwoStarBossAttack(speedMultiplier);
 }
 
 function updateRifleBoss(multiplier) {

@@ -59,14 +59,18 @@ function drawSurvivalEnemy(ctx, enemy, frame) {
   ctx.strokeStyle = 'rgba(10,15,22,.85)';
   ctx.lineWidth = 2;
   ctx.stroke();
+  ctx.restore();
+
+  // 血條獨立使用世界座標繪製，不會繼承敵人的旋轉角度。
   if (enemy.type === 'heavy' || enemy.hp < enemy.maxHp) {
     const width = enemy.radius * 2.2;
-    ctx.fillStyle = 'rgba(0,0,0,.65)';
-    ctx.fillRect(-width / 2, -enemy.radius - 8, width, 3);
+    const barX = enemy.x - width / 2;
+    const barY = enemy.y - enemy.radius - 8;
+    ctx.fillStyle = 'rgba(0,0,0,.72)';
+    ctx.fillRect(barX, barY, width, 3);
     ctx.fillStyle = '#8bffb5';
-    ctx.fillRect(-width / 2, -enemy.radius - 8, width * Math.max(0, enemy.hp / enemy.maxHp), 3);
+    ctx.fillRect(barX, barY, width * Math.max(0, enemy.hp / enemy.maxHp), 3);
   }
-  ctx.restore();
 }
 
 function drawBoss(ctx, frame) {
@@ -467,8 +471,8 @@ export function draw(canvas, ctx) {
   const bossBar = document.getElementById('boss-hp-bar');
   const dashBar = document.getElementById('dash-cooldown-bar');
   if (stageLabel) stageLabel.textContent = game.mode === 'survival'
-    ? `肉鴿生存 · ${game.difficulty === 2 ? '★★' : '★'} · 第 ${survivalState.wave} 波`
-    : `${level.name.split('：')[0]} · ${game.difficulty === 2 ? '★★' : '★'} · BOSS ${game.currentBossIndex + 1}/${level.bosses.length}`;
+    ? `肉鴿生存 · 第 ${survivalState.wave} 波`
+    : `${level.name.split('：')[0]} · ${'★'.repeat(Math.max(1, Math.min(3, game.difficulty)))} · BOSS ${game.currentBossIndex + 1}/${level.bosses.length}`;
   if (livesLabel) livesLabel.textContent = `LIVES: ${'❤️'.repeat(Math.max(0, game.lives))}`;
   const survivalUi = document.getElementById('survival-ui');
   if (survivalUi) survivalUi.style.display = game.mode === 'survival' ? 'flex' : 'none';

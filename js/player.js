@@ -17,6 +17,10 @@ function damageSurvivalEnemy(enemy, amount, hitX = enemy.x, hitY = enemy.y) {
   return true;
 }
 
+function usesMobCombatTargets() {
+  return game.mode === 'survival' || (game.mode === 'boss' && game.difficulty >= 3);
+}
+
 function applyGravityPull() {
   let pullX = 0;
   let pullY = 0;
@@ -164,7 +168,7 @@ function updatePlayerWeapons() {
     if (bullet.type === 'homing') {
       let target = null;
       if (boss.active && !boss.isShielded && !boss.isHidden) target = boss;
-      else if (game.mode === 'survival' && world.enemies.length) {
+      else if (usesMobCombatTargets() && world.enemies.length) {
         target = world.enemies.reduce((nearest, enemy) =>
           !nearest || Math.hypot(enemy.x - bullet.x, enemy.y - bullet.y) < Math.hypot(nearest.x - bullet.x, nearest.y - bullet.y) ? enemy : nearest, null);
       }
@@ -188,7 +192,7 @@ function updatePlayerWeapons() {
       continue;
     }
 
-    if (game.mode === 'survival') {
+    if (usesMobCombatTargets()) {
       let hitEnemy = false;
       for (let e = world.enemies.length - 1; e >= 0; e--) {
         const enemy = world.enemies[e];
@@ -238,7 +242,7 @@ function updatePlayerWeapons() {
       damageBoss(3, axe.x, axe.y, '#ff8800');
       axe.hitCooldown = 8;
     }
-    if (game.mode === 'survival' && axe.hitCooldown <= 0) {
+    if (usesMobCombatTargets() && axe.hitCooldown <= 0) {
       const target = world.enemies.find(enemy => Math.hypot(axe.x - enemy.x, axe.y - enemy.y) < enemy.radius + axe.radius);
       if (target) {
         damageSurvivalEnemy(target, 4, axe.x, axe.y);
@@ -259,7 +263,7 @@ function updatePlayerWeapons() {
       slash.hitBoss = true;
       damageBoss(slash.damage, slash.x, slash.y, '#ff3333');
     }
-    if (slash.life <= 8 && game.mode === 'survival') {
+    if (slash.life <= 8 && usesMobCombatTargets()) {
       for (const enemy of [...world.enemies]) {
         if (!slash.hitEnemies.includes(enemy) &&
             Math.hypot(slash.x - enemy.x, slash.y - enemy.y) < enemy.radius + slash.radius) {
@@ -289,7 +293,7 @@ function updatePlayerWeapons() {
       explosion.hitBoss = true;
       damageBoss(18, explosion.x, explosion.y, '#ffffff');
     }
-    if (game.mode === 'survival') {
+    if (usesMobCombatTargets()) {
       explosion.hitEnemies ??= [];
       for (const enemy of [...world.enemies]) {
         if (!explosion.hitEnemies.includes(enemy) &&

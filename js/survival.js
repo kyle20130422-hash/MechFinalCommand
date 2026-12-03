@@ -20,9 +20,9 @@ function chooseEnemyType(wave) {
   return 'grunt';
 }
 
-function spawnEnemy() {
-  const survival = game.survival;
-  const wave = survival.wave;
+function spawnEnemy(waveOverride = null) {
+  const survivalState = game.survival;
+  const wave = waveOverride ?? survivalState.wave ?? 1;
   const type = chooseEnemyType(wave);
   const side = Math.floor(Math.random() * 4);
   const padding = 28;
@@ -32,8 +32,8 @@ function spawnEnemy() {
   else if (side === 2) { x = Math.random() * GAME_WIDTH; y = -padding; }
   else { x = Math.random() * GAME_WIDTH; y = GAME_HEIGHT + padding; }
 
-  const hpMultiplier = game.difficulty === 2 ? 1.25 : 1;
-  const speedMultiplier = game.difficulty === 2 ? 1.12 : 1;
+  const hpMultiplier = game.mode === 'survival' && game.difficulty === 2 ? 1.25 : 1;
+  const speedMultiplier = game.mode === 'survival' && game.difficulty === 2 ? 1.12 : 1;
   const scale = 1 + Math.max(0, wave - 1) * 0.105;
   const stats = {
     grunt: { hp: 26, radius: 11, speed: 1.0, damage: 1, color: '#d85c4d', score: 12 },
@@ -91,6 +91,11 @@ export function updateSurvivalMode() {
     survival.spawnTimer = spawnInterval;
   }
 
+  updateEnemyActors();
+}
+
+
+function updateEnemyActors() {
   for (const enemy of world.enemies) {
     enemy.phase += 0.035;
     if (enemy.contactCooldown > 0) enemy.contactCooldown--;
@@ -134,4 +139,21 @@ export function updateSurvivalMode() {
       if (game.state === 'GAMEOVER') return;
     }
   }
+}
+
+// 三星 Boss 戰：每 150 幀進行一次 12% 機率判定，最多同時存在兩隻增援。
+export function updateBossSupportMobs() {
+  if (game.mode !== 'boss' || game.difficulty < 3 || game.state !== 'PLAYING' || game.paused) return;
+  game.survival ??= { wave: 1, elapsedFrames: 0, kills: 0, spawnTimer: 0 };
+  game.survival.bossSpawnTimer = (game.survival.bossSpawnTimer ?? 150) - 1;
+  if (game.survival.bossSpawnTimer <= 0) {
+    if (world.enemies.length < 2 && Math.random() < 0.12) {
+      const tier = Math.min(4, 1 + Math.floor(game.currentBossIndex / 2));
+      game.survival.wave = tier;
+      spawnEnemy(tier);
+      showMessage('HOSTILE REINFORCEMENTS', 45);
+    }
+    game.survival.bossSpawnTimer = 150;
+  }
+  updateEnemyActors();
 }

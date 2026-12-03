@@ -3,7 +3,7 @@ import { game, boss, player, world, resetPlayer, resetBossRuntime, resetBehavior
 import { attachInput } from './input.js';
 import { updatePlayer } from './player.js';
 import { updateBossAI } from './boss-ai.js';
-import { startSurvivalRun, updateSurvivalMode } from './survival.js';
+import { startSurvivalRun, updateSurvivalMode, updateBossSupportMobs } from './survival.js';
 import { updateEnvironment } from './environment.js';
 import { draw } from './renderer.js';
 import { spawnParticles, showMessage, updateEffects } from './effects.js';
@@ -38,6 +38,10 @@ function updateCharacterUI() {
   document.getElementById('ui-stat-spd').style.color = '#00ffcc';
   document.getElementById('ui-stat-atk').style.color = '#ff5555';
   document.getElementById('ui-stat-dif').style.color = '#ffcc00';
+  const confirmButton = document.getElementById('confirm-character-button');
+  confirmButton.innerHTML = game.mode === 'survival'
+    ? '開始生存 <span>SURVIVE</span>'
+    : '選擇星級 <span>NEXT</span>';
 }
 
 function showStartScreen() {
@@ -112,16 +116,12 @@ function changeCharacter(direction) {
 function updateDifficultyUI() {
   const level = LEVELS[game.selectedLevelIndex];
   const character = CHARACTERS[game.selectedCharIndex];
-  document.getElementById('difficulty-summary').textContent = game.mode === 'survival'
-    ? `肉鴿生存模式 · ${character.name}`
-    : `${level.name} · ${character.name}`;
-  document.getElementById('difficulty-description').textContent = game.mode === 'survival'
-    ? (game.difficulty === 2
-      ? '二星生存：小怪生命提高 25%、移動與射擊速度提高 12%，敵人生成間隔縮短。'
-      : '一星生存：小怪持續來襲，存活時間越長，敵人數量與強度越高。')
-    : (game.difficulty === 2
+  document.getElementById('difficulty-summary').textContent = `${level.name} · ${character.name}`;
+  document.getElementById('difficulty-description').textContent = game.difficulty === 3
+    ? '三星增援戰術：完整保留二星複合攻擊，並以低機率召喚小怪；場上最多同時存在兩隻增援。'
+    : game.difficulty === 2
       ? '二星複合戰術：Boss 生命提高 22%、彈幕速度提高 12%，並新增符合各 Boss 戰鬥定位的第二套攻擊。'
-      : '一星標準作戰：使用原本的 Boss 生命、速度與攻擊配置。');
+      : '一星標準作戰：使用原本的 Boss 生命、速度與攻擊配置。';
   document.querySelectorAll('.difficulty-option').forEach(button => {
     const selected = Number(button.dataset.difficulty) === game.difficulty;
     button.classList.toggle('selected', selected);
@@ -136,7 +136,7 @@ function showDifficultySelect() {
 }
 
 function selectDifficulty(value) {
-  game.difficulty = value === 2 ? 2 : 1;
+  game.difficulty = Math.max(1, Math.min(3, Number(value) || 1));
   updateDifficultyUI();
 }
 
@@ -173,7 +173,7 @@ function loadBoss(index) {
   const data = level.bosses[index];
   boss.kind = data.kind;
   boss.name = data.name;
-  const bossHealthScale = game.difficulty === 2 ? 1.22 : 1;
+  const bossHealthScale = game.difficulty >= 2 ? 1.22 : 1;
   boss.maxHp = Math.round(data.hp * bossHealthScale);
   boss.hp = boss.maxHp;
   boss.color = data.color;
@@ -190,7 +190,7 @@ function loadBoss(index) {
   showMessage(`WARNING: ${data.name} 接近中`, 120);
   document.getElementById('boss-name').textContent = data.name;
   document.getElementById('boss-hp-bar').style.width = '100%';
-  const difficultyMark = game.difficulty === 2 ? '★★' : '★';
+  const difficultyMark = '★'.repeat(Math.max(1, Math.min(3, game.difficulty)));
   document.getElementById('stage-display').textContent = `${level.name.split('：')[0]} · ${difficultyMark} · BOSS ${index + 1}/${level.bosses.length}`;
 }
 
@@ -219,7 +219,10 @@ function loop() {
     game.frame++;
     updatePlayer();
     if (game.mode === 'survival') updateSurvivalMode();
-    else updateBossAI();
+    else {
+      updateBossAI();
+      updateBossSupportMobs();
+    }
     updateEnvironment();
     updateEffects();
 
@@ -270,6 +273,7 @@ function startGame() {
     startSurvivalRun();
     showMessage('ENDLESS HOSTILES INBOUND', 100);
   } else {
+    game.survival = { wave: 1, elapsedFrames: 0, kills: 0, spawnTimer: 0, bossSpawnTimer: 150 };
     document.getElementById('boss-ui').style.display = 'block';
     document.getElementById('survival-ui').style.display = 'none';
     loadBoss(0);
@@ -288,6 +292,7 @@ function init() {
   });
   document.getElementById('mode-survival-button').addEventListener('click', () => {
     game.mode = 'survival';
+    game.difficulty = 1;
     showCharacterSelect();
   });
   document.getElementById('level-back-button').addEventListener('click', showModeSelect);
@@ -297,7 +302,14 @@ function init() {
   });
   document.getElementById('char-prev-button').addEventListener('click', () => changeCharacter(-1));
   document.getElementById('char-next-button').addEventListener('click', () => changeCharacter(1));
-  document.getElementById('confirm-character-button').addEventListener('click', showDifficultySelect);
+  document.getElementById('confirm-character-button').addEventListener('click', () => {
+    if (game.mode === 'survival') {
+      game.difficulty = 1;
+      startGame();
+    } else {
+      showDifficultySelect();
+    }
+  });
   document.getElementById('difficulty-back-button').addEventListener('click', showCharacterSelect);
   document.querySelectorAll('.difficulty-option').forEach(button => {
     button.addEventListener('click', () => selectDifficulty(Number(button.dataset.difficulty)));
