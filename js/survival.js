@@ -120,7 +120,7 @@ function updateEnemyActors() {
       enemy.attackTimer--;
       if (enemy.attackTimer <= 0 && distance < 480) {
         fireMobBullet(enemy);
-        enemy.attackTimer = Math.max(34, 92 - survival.wave * 3);
+        enemy.attackTimer = Math.max(34, 92 - game.survival.wave * 3);
       }
     } else {
       enemy.x += nx * enemy.speed;

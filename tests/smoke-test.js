@@ -79,6 +79,18 @@ game.frame = 150;
 game.survival = { wave: 1, elapsedFrames: 0, kills: 0, spawnTimer: 0, bossSpawnTimer: 1 };
 updateBossSupportMobs();
 assert.equal(world.enemies.length, 1, '三星 Boss 戰可依低機率生成增援');
+
+// 三星 Boss 戰中的小怪必須能被玩家武器正常擊殺。
+const bossSupportMob = world.enemies[0];
+bossSupportMob.x = player.x;
+bossSupportMob.y = player.y;
+bossSupportMob.hp = 1;
+game.survival.kills = 0;
+world.playerBullets.push({ x: player.x, y: player.y, vx: 0, vy: 0, radius: 5, damage: 2 });
+updatePlayer();
+assert.equal(world.enemies.includes(bossSupportMob), false, '三星增援必須能被玩家子彈擊殺');
+assert.equal(game.survival.kills, 1, '擊殺三星增援應計入擊殺數');
+
 Math.random = savedRandom;
 reset('rifle', 0);
 game.difficulty = 2;
